@@ -3990,6 +3990,7 @@ function lockedWhy(op, args = {}) {
   if (LOCKED_OPS.has(op)) return LOCK_MSG
   if (op === 'push' && args.force) return LOCK_MSG
   if (op === 'checkout' && args.discard) return LOCK_MSG
+  if (op === 'commit' && args.amend) return LOCK_MSG // amend rewrites the last commit
   if (op === 'applyPatch' && args.reverse && !args.cached) return LOCK_MSG // discarding a hunk of working changes
   return null
 }

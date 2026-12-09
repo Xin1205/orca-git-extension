@@ -5152,7 +5152,7 @@ async function viewChanges() {
       h(
         'div',
         { class: 'row' },
-        h('label', { class: 'check' }, amend, t('Amend last commit')),
+        null, // Xin1205 fork: amend rewrites history, so its checkbox is not drawn
         h('span', { class: 'grow' }),
         h('button', { type: 'button', class: 'btn sm ai-review-btn', title: t('AI reviews what you are about to commit (the staged changes, or every change when nothing is staged)'), onClick: () => localReviewModal({ staged: true, onNext: () => ta.focus() }) }, icon('sparkle', 12), t('Review')),
         h(
