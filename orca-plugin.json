@@ -4,8 +4,8 @@
   "execution": "trusted-worker",
   "id": "git-control",
   "name": "Git Control",
-  "version": "0.14.0",
-  "description": "A Git client inside Orca, with AI: commit graph, commits, merges with a side-by-side conflict resolver, interactive rebase, stashes and worktrees; GitHub, GitLab and Bitbucket Cloud merge requests (approve, merge in the background, AI review before you open one) and every branch's pipelines (GitHub Actions, GitLab CI, Bitbucket Pipelines); Repo Overview for many repos at once (grouped like Orca, fetch, pull, push and tag them together). Works on projects on your SSH servers too. Uses your existing Git login. In a full tab and the right sidebar.",
+  "version": "0.14.1",
+  "description": "Orca 裡的 Git 用戶端（唯讀鎖定版：合併、rebase、改寫歷史、強制推送、reset、刪除類動作已鎖住）：提交圖、提交紀錄、並排衝突檢視、暫存與工作樹；GitHub、GitLab、Bitbucket 的合併請求與每個分支的 CI 流程；一次看多個儲存庫的總覽。使用妳現有的 Git 登入。原文：A Git client inside Orca, with AI: commit graph, commits, merges with a side-by-side conflict resolver, interactive rebase, stashes and worktrees; GitHub, GitLab and Bitbucket Cloud merge requests (approve, merge in the background, AI review before you open one) and every branch's pipelines (GitHub Actions, GitLab CI, Bitbucket Pipelines); Repo Overview for many repos at once (grouped like Orca, fetch, pull, push and tag them together). Works on projects on your SSH servers too. Uses your existing Git login. In a full tab and the right sidebar.",
   "license": "MIT",
   "author": {
     "name": "SatangBudsai"
@@ -76,8 +76,8 @@
     "settings": [
       {
         "key": "aiAgent",
-        "title": "AI agent",
-        "description": "CLI used for AI commit messages and AI conflict resolution. It must be installed and signed in.",
+        "title": "AI 代理",
+        "description": "用來產生 AI 提交訊息與 AI 解衝突的命令列工具，需已安裝並登入。",
         "type": "string",
         "default": "claude",
         "enum": [
@@ -91,15 +91,15 @@
       },
       {
         "key": "scanFolders",
-        "title": "Scan folders for repos",
-        "description": "Repos overview also lists the Git repositories inside these folders (two levels deep), for repos not opened in Orca. Separate folders with ;",
+        "title": "掃描資料夾找儲存庫",
+        "description": "儲存庫總覽也會列出這些資料夾內（往下兩層）的 Git 儲存庫，包含沒在 Orca 開啟的。多個資料夾用 ; 分隔",
         "type": "string",
         "default": ""
       },
       {
         "key": "notifyPullRequests",
-        "title": "Merge and pull request notifications",
-        "description": "Involved: review requests, assigned to you, and pipelines and merges of yours. All: also every new merge or pull request in a repository open in Orca, whoever opened it. Off: none.",
+        "title": "合併請求通知",
+        "description": "與我有關：請我審查、指派給我、我的 CI 流程與合併。全部：另外加上 Orca 開著的儲存庫裡任何人新開的合併請求。關閉：不通知。",
         "type": "string",
         "default": "involved",
         "enum": [
@@ -108,15 +108,15 @@
           "off"
         ],
         "enumLabels": [
-          "Involved (mine, review requested, assigned)",
-          "All in repositories open in Orca",
-          "Off"
+          "與我有關（我的、請我審查、指派給我）",
+          "Orca 開著的儲存庫全部",
+          "關閉"
         ]
       },
       {
         "key": "keepGraphOpen",
-        "title": "Keep Git Control open in every project",
-        "description": "When you switch projects while looking at Git Control, open that project's Git Control too. Off: Git Control opens only from the status bar.",
+        "title": "每個專案都保持開著 Git Control",
+        "description": "看著 Git Control 時切換專案，也一併開啟該專案的 Git Control。關閉：只從狀態列開啟。",
         "type": "boolean",
         "default": false
       }
@@ -124,19 +124,19 @@
     "commands": [
       {
         "id": "openGraph",
-        "title": "Git: Open Git Control"
+        "title": "Git：開啟 Git Control"
       },
       {
         "id": "openReviews",
-        "title": "Git: Open MR / PR"
+        "title": "Git：開啟合併請求"
       },
       {
         "id": "checkReviews",
-        "title": "Git: Check MR / PR now"
+        "title": "Git：立即檢查合併請求"
       },
       {
         "id": "openRepos",
-        "title": "Git: Open Repo Overview"
+        "title": "Git：開啟儲存庫總覽"
       }
     ],
     "statusBarItems": [
@@ -144,28 +144,28 @@
         "id": "branch",
         "text": "Git",
         "icon": "branch",
-        "tooltip": "Open Git Control",
+        "tooltip": "開啟 Git Control",
         "command": "openGraph"
       },
       {
         "id": "reviews",
         "text": "MR/PR",
         "icon": "bell",
-        "tooltip": "MR / PR: merge and pull requests, and how many wait for you",
+        "tooltip": "合併請求：有幾個在等妳",
         "command": "openReviews"
       },
       {
         "id": "reviews-check",
         "text": "",
         "icon": "refresh",
-        "tooltip": "Check merge and pull requests now",
+        "tooltip": "立即檢查合併請求",
         "command": "checkReviews"
       },
       {
         "id": "repos",
         "text": "Overview",
         "icon": "layers",
-        "tooltip": "Repo Overview: every repository at once",
+        "tooltip": "儲存庫總覽：一次看全部儲存庫",
         "command": "openRepos"
       }
     ],

@@ -44,6 +44,7 @@ const clear = (el) => {
 const LOCALES = /*@locales*/ {} /*@end*/
 const LANGS = [
   ['en', 'English'],
+  ['zh-TW', '繁體中文'],
   ['zh-CN', '简体中文'],
   ['ja', '日本語'],
   ['es', 'Español'],
@@ -52,9 +53,9 @@ const LANGS = [
 const LANG_KEY = 'gitx.lang'
 const pickLang = (v) => (LOCALES[v] || v === 'en' ? v : 'en')
 // The worker keeps the choice; the last value is kept here so the first paint is already in that language.
-let LANG = 'en'
+let LANG = 'zh-TW'
 try {
-  LANG = pickLang(localStorage.getItem(LANG_KEY) || 'en')
+  LANG = pickLang(localStorage.getItem(LANG_KEY) || 'zh-TW')
 } catch {}
 const DICT = LOCALES[LANG] || {}
 function t(s, vars) {
@@ -65,10 +66,10 @@ function t(s, vars) {
 // The language button at the top right: a globe and the language's code. The choice belongs to Git Control
 // (the plugin's own storage, and kept here for the next start), not to Orca's settings.
 function langPicker() {
-  const code = LANG === 'zh-CN' ? '中' : LANG.toUpperCase()
+  const code = LANG === 'zh-CN' ? '简' : LANG === 'zh-TW' ? '繁' : LANG.toUpperCase()
   const pick = (v) => request('ui.language', { lang: v }, 10000).then(() => applyLang(v), () => applyLang(v))
   // the app's own menu (like every other one), the current language ticked, its English name beside it
-  const NAMES = { en: 'English', 'zh-CN': 'Simplified Chinese', ja: 'Japanese', es: 'Spanish', th: 'Thai' }
+  const NAMES = { en: 'English', 'zh-TW': 'Traditional Chinese', 'zh-CN': 'Simplified Chinese', ja: 'Japanese', es: 'Spanish', th: 'Thai' }
   const open = (e) =>
     menu(e.currentTarget, [
       { header: t('Language') },
@@ -147,8 +148,15 @@ function icon(name, size = 14) {
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`
   return span
 }
+// Read-only lock (Xin1205 fork): buttons and menu items that merge, rewrite history, force-push, reset or delete are not drawn.
+const LOCKED_BTN_KEYS = ['Undo the last action (commit, reset, merge, rebase…)', 'Discard all changes', 'Discard file', 'Discard changes', 'Prune stale worktrees', 'Drop', 'Remove remote', 'Clean up merged and gone branches']
+const LOCKED_OP = new Set('merge|rebase|rebaseInteractive|reset|fixupCommit|rewordLast|squashSince|undoLast|cherryPick|revert|branchDelete|remoteBranchDelete|branchDeleteMany|branchCleanup|tagDelete|discard|clean|gc|stashDrop|worktreeRemove|worktreePrune|remoteRemove'.split('|'))
+const LOCKED_SRC = /\b(?:run|call|act)\(\s*'(?:merge|rebase|rebaseInteractive|reset|fixupCommit|rewordLast|squashSince|undoLast|cherryPick|revert|branchDelete|remoteBranchDelete|branchDeleteMany|branchCleanup|tagDelete|discard|clean|gc|stashDrop|worktreeRemove|worktreePrune|remoteRemove)'|\b(?:resetTo|interactiveRebase|rewordLast|squashSince|deleteBranch|mergeRef|mergeOne|rebaseOnto|undoLast)\(|force:\s*true/
+const isLockedItem = (it) => !!it && typeof it === 'object' && !it.header && (it.danger || it.icon === 'merge' || (typeof it.onClick === 'function' && LOCKED_SRC.test(String(it.onClick))))
 const iconBtn = (name, title, onClick, extra = {}) =>
-  h('button', { class: 'icon-btn', title, 'aria-label': title, onClick, ...extra }, icon(name))
+  LOCKED_BTN_KEYS.some((k) => t(k) === title)
+    ? h('span', { hidden: true })
+    : h('button', { class: 'icon-btn', title, 'aria-label': title, onClick, ...extra }, icon(name))
 
 const basename = (p) => p.replace(/[\\/]+$/, '').split(/[\\/]/).pop()
 const dirname = (p) => {
@@ -548,7 +556,7 @@ function menu(anchor, items, parent = null) {
     el.child.owner = btn
   }
   for (const it of items) {
-    if (!it) continue
+    if (!it || isLockedItem(it)) continue
     if (it === '-') el.append(h('hr'))
     else if (it.header) el.append(h('div', { class: 'label' }, it.header))
     else {
@@ -672,6 +680,10 @@ async function openLink(url) {
 }
 /** Run an op with a spinner and error toast, then refresh. Returns the result, or undefined on failure. */
 async function run(op, args, { success, refresh = true, quiet = false } = {}) {
+  if ((LOCKED_OP.has(op) && !(op === 'merge' && args?.ffOnly)) || (op === 'push' && args?.force)) {
+    toast('唯讀模式：這個動作已鎖住', 'error')
+    return undefined
+  }
   const t0 = Date.now()
   setBusy(1)
   setWorking(op, true)
@@ -2891,7 +2903,6 @@ async function showDiff(title, loader, actions = [], hunkActions, images) {
   await load()
 }
 const HUNK_STAGE = [
-  { label: t('Discard'), icon: 'undo', danger: true, args: { reverse: true }, done: t('Hunk discarded') },
   { label: t('Stage'), icon: 'plus', args: { cached: true }, done: t('Hunk staged') }
 ]
 const HUNK_UNSTAGE = [{ label: t('Unstage'), icon: 'minus', args: { cached: true, reverse: true }, done: t('Hunk unstaged') }]

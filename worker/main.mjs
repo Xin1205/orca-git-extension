@@ -3976,6 +3976,24 @@ async function workPath(repo, file) {
   return real
 }
 
+// ---------- read-only lock (Xin1205 fork) ----------
+// Operations that merge, rewrite history, force-push or delete are refused here, so a hidden
+// button, an old panel or a keyboard shortcut cannot reach them either.
+const LOCKED_OPS = new Set([
+  'merge', 'rebase', 'rebaseInteractive', 'reset', 'fixupCommit', 'rewordLast', 'squashSince', 'undoLast',
+  'cherryPick', 'revert', 'branchDelete', 'remoteBranchDelete', 'branchDeleteMany', 'branchCleanup',
+  'tagDelete', 'discard', 'clean', 'gc', 'stashDrop', 'worktreeRemove', 'worktreePrune', 'remoteRemove'
+])
+const LOCK_MSG = '唯讀模式：合併、rebase、改寫歷史、強制推送、reset、刪除這類動作已鎖住。要做請在終端機自己下指令。'
+function lockedWhy(op, args = {}) {
+  if (op === 'merge' && args.ffOnly) return null // fast-forward only: catches a branch up, never rewrites
+  if (LOCKED_OPS.has(op)) return LOCK_MSG
+  if (op === 'push' && args.force) return LOCK_MSG
+  if (op === 'checkout' && args.discard) return LOCK_MSG
+  if (op === 'applyPatch' && args.reverse && !args.cached) return LOCK_MSG // discarding a hunk of working changes
+  return null
+}
+
 // ---------- operations exposed to the panel ----------
 
 const ops = {
@@ -4664,6 +4682,8 @@ export default function activate(orca) {
     const args = input?.args || {}
     const fn = ops[op]
     if (!fn) throw Object.assign(new Error(`unknown operation: ${op}`), { code: 'invalid_params' })
+    const why = lockedWhy(op, args)
+    if (why) throw new GitError(why)
     const scopeGlobal = args.scope === 'global'
     if (!repo && !(NO_REPO_OK.has(op) && (scopeGlobal || op === 'init' || op === 'clone')))
       throw new GitError('no repository selected')
@@ -4900,9 +4920,14 @@ Click to open Git Control`
   orca.panels.handle('reviews.moreMerged', ({ repo, page } = {}) => reviewsList(orca, repo, { page, mergedOnly: true }))
   orca.panels.handle('ai.review', async (input = {}) => aiReview(input, AI[input.agent] ? input.agent : await agentSetting()))
   orca.panels.handle('ai.reviewLocal', async (input = {}) => aiReviewLocal(req(input.repo, 'repo'), input, AI[input.agent] ? input.agent : await agentSetting()))
-  orca.panels.handle('reviews.act', (input = {}) => reviewAct(input))
+  orca.panels.handle('reviews.act', (input = {}) => {
+    if (input.action === 'merge') throw new GitError(LOCK_MSG)
+    return reviewAct(input)
+  })
   orca.panels.handle('reviews.detail', (input = {}) => reviewDetail(input))
-  orca.panels.handle('reviews.queue', ({ items = [], approve = true } = {}) => queueMerges(items, { approve }))
+  orca.panels.handle('reviews.queue', () => {
+    throw new GitError(LOCK_MSG)
+  })
   orca.panels.handle('reviews.queueState', () => mergeQueueState())
   orca.panels.handle('reviews.setup', async ({ host, step } = {}) => {
     // same terminal setup as the merge request dialog, for a host instead of a repository
